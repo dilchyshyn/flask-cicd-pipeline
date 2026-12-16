@@ -45,5 +45,29 @@ jobs:
       - name: Push image
         if: github.ref == 'refs/heads/main'
         run: docker push $IMAGE:${{ github.sha }}
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    env:
+      IMAGE: ghcr.io/dilchyshyn/flask-cicd-pipeline:${{ github.sha }}
+      HOST: ${{ secrets.EC2_HOST }}
+    steps:
+      - name: Prepare SSH key
+        run: |
+          echo "${{ secrets.EC2_SSH_KEY }}" > key.pem
+          chmod 600 key.pem
+      - name: Deploy
+        run: |
+          SSH="ssh -i key.pem -o StrictHostKeyChecking=accept-new ubuntu@$HOST"
+          echo "${{ secrets.GITHUB_TOKEN }}" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          $SSH "docker pull $IMAGE"
+          $SSH "docker rm -f app || true"
+          $SSH "docker run -d --name app --restart unless-stopped -p 80:8000 $IMAGE"
+      - name: Check version
+        run: curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://$HOST/health | grep ${{ github.sha }}
           
         
