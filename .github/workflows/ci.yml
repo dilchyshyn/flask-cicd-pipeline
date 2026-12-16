@@ -27,4 +27,12 @@ jobs:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
       - run: pytest
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build --build.arg APP_VERSION=${{ github.sha }} -t flask-cicd-pipeline:${{ github.sha }} .
+          
         
