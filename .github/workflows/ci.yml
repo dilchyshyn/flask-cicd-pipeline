@@ -33,6 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: docker build --build.arg APP_VERSION=${{ github.sha }} -t flask-cicd-pipeline:${{ github.sha }} .
+      - run: docker build --build-arg APP_VERSION=${{ github.sha }} -t flask-cicd-pipeline:${{ github.sha }} .
           
         
